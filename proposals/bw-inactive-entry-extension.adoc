@@ -85,8 +85,41 @@ Rbwb      = 0
 Mweight   = 0
 ----
 
-The `sharedAT` field has no effect when `useShared=0`. Existing
-`useShared=1` alias semantics are unchanged.
+The `sharedAT` field has no effect when `useShared=0`.
+
+An active non-reserved-only entry reserves no bandwidth. It competes for
+non-reserved or unused bandwidth according to `Mweight`, with no guaranteed
+minimum bandwidth.
+
+=== Reset state
+
+After reset, every supported entry for a nonzero `RCID` is a unique inactive
+entry: `useShared=0`, `Rbwb=0`, and `Mweight=0`. Its `sharedAT` value has no
+effect.
+
+The CBQRI version 1.0 reset behavior for `RCID=0` is retained: it is active
+and receives all available bandwidth at reset, with other access-types of
+that `RCID` sharing its default allocation as specified by the base
+specification.
+
+=== Sharing and effective allocation
+
+Sharing is between access-types of the same `RCID`. An entry with
+`useShared=1` uses the allocation of the access-type selected by `sharedAT`;
+its own `Rbwb` and `Mweight` fields are ignored. The selected target must be
+configured with `useShared=0`.
+
+If the target becomes inactive, the sharing entry uses that inactive
+allocation. Its stored `useShared=1` and `sharedAT` configuration remains
+unchanged, and `READ_LIMIT` continues to report that stored configuration.
+If the target is later made active, the sharing entry uses the new allocation
+without needing to be reconfigured. This applies to both CODE sharing DATA
+and DATA sharing CODE.
+
+A sharing entry consumes no additional reserved bandwidth. Only unique
+entries contribute their `Rbwb` to the controller's reserved-budget sum.
+Self-sharing and a target that is itself shared retain the base
+specification's `UNSPECIFIED` behavior.
 
 The inactive state does not reinterpret any bandwidth-allocation encoding
 that is legal in CBQRI version 1.0, because version 1.0 does not permit
@@ -106,7 +139,13 @@ An inactive entry:
 
 The bandwidth provided to a request whose effective allocation is an inactive
 entry is `UNSPECIFIED`. However, the bandwidth controller must not prevent the
-request from making forward progress.
+request from making forward progress. This requirement also applies when
+an entry shares the inactive allocation of another access-type.
+
+The base specification's per-`RCID` weighting rules continue to apply to
+active entries. An inactive entry is excluded when selecting the weight for
+that `RCID`; it must not disable weighted competition by an independently
+configured active access-type of the same `RCID`.
 
 === Operation interface
 
@@ -126,9 +165,21 @@ continue to apply.
 No new register or operation is required. `CONFIG_LIMIT` provides both
 `active -> inactive` and `inactive -> active` transitions.
 
-To retire an `RCID`, software configures the entry for every supported
-access-type as inactive and waits for successful completion before returning
-the identifier to its free pool.
+To retire an `RCID`, software first stops assigning that identifier to
+new requests. For example, Linux moves the group's tasks and CPU defaults
+back to the default group before clearing its controller entries.
+
+Software then configures every supported access-type entry in every affected
+bandwidth controller as a unique inactive entry, including entries that were
+previously shared. No target-before-sharer ordering is required: a remaining
+sharer can temporarily use an inactive target while cleanup completes.
+
+The identifier can be returned to its free pool only after every required
+operation has completed successfully. A failed operation does not authorize
+reuse, even if other entries have already been cleared. Software must verify
+or complete cleanup before reuse, including across resource-management
+teardown and reinitialization. Successful retirement removes all sharing
+relations associated with that identifier.
 
 === Discovery
 
