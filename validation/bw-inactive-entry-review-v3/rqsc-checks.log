@@ -1,0 +1,12 @@
+RQSC_PASS:variable_controller_lengths
+RQSC_PASS:resource_specific_data_length
+RQSC_PASS:unsupported_locator_keeps_next_record
+RQSC_PASS:truncated_controller
+RQSC_PASS:zero_controller_length
+RQSC_PASS:resource_count_exceeds_record
+RQSC_PASS:zero_resource_length
+RQSC_PASS:resource_exceeds_record
+RQSC_PASS:unaccounted_trailing_bytes
+RQSC_PASS:unsupported_locator_type
+RQSC_PASS:no_resources
+RQSC_PASS:unsupported_controller_type

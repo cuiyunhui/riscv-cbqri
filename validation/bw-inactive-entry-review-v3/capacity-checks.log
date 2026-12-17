@@ -1,0 +1,6 @@
+CACHE_PASS:config_before_update
+CACHE_PASS:config_after_update
+CACHE_PASS:read_failure
+CACHE_PASS:readback_mismatch
+CACHE_PASS:disabled_cdp_selects_data
+CACHE_PASS:enabled_cdp_selects_code

@@ -1,5 +1,7 @@
 default: PASS; injected failures expected=0 actual=0
 E2E_STEP:new_group_runs_without_explicit_bandwidth_configuration
+rqsc_multiple: PASS; injected failures expected=0 actual=0
+E2E_STEP:variable_rqsc_records_find_both_controllers
 lifecycle: PASS; injected failures expected=1 actual=1
 E2E_STEP:partial_cleanup_cache_tasks_cpu
 E2E_STEP:clean_same_value_reuse
@@ -35,4 +37,4 @@ limits: PASS; injected failures expected=0 actual=0
 E2E_STEP:bandwidth_range_respects_controller_block_limit
 update_failure: PASS; injected failures expected=1 actual=1
 E2E_STEP:failed_update_cannot_hide_changed_hardware_behind_old_cache
-TOTAL: 17/17 PASS; injected failures expected=16 actual=16
+TOTAL: 18/18 PASS; injected failures expected=16 actual=16

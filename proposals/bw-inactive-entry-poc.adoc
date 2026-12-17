@@ -1,4 +1,4 @@
-= CBQRI Inactive-Entry PoC: Review v2
+= CBQRI Inactive-Entry PoC: Review v3
 
 This report describes the reviewed PoC for the proposed bandwidth
 inactive-entry extension. It validates allocation state and Linux resctrl
@@ -7,19 +7,28 @@ remain proposals for community review.
 
 == Implementation
 
-* https://github.com/cuiyunhui/linux/tree/cbqri-inactive-entry-review-v2[Linux]
-* https://github.com/cuiyunhui/qemu/tree/cbqri-inactive-entry-review-v2[QEMU]
+* https://github.com/cuiyunhui/linux/tree/cbqri-inactive-entry-review-v3[Linux]
+* https://github.com/cuiyunhui/qemu/tree/cbqri-inactive-entry-review-v3[QEMU]
 * link:bw-inactive-entry-extension.adoc[Inactive-entry proposal]
-* https://github.com/cuiyunhui/linux/blob/cbqri-inactive-entry-review-v2/Documentation/arch/riscv/cbqri-inactive-entry.rst[Linux usage and lifecycle documentation]
+* https://github.com/cuiyunhui/linux/blob/cbqri-inactive-entry-review-v3/Documentation/arch/riscv/cbqri-inactive-entry.rst[Linux usage and lifecycle documentation]
 
-The Linux series contains six prerequisite integration commits followed by
-six commits covering explicit defaults, MWEIGHT, generic control-ID
-lifecycle hooks, the CBQRI implementation, integration tests and one usage
-document. Each feature includes its error handling; the series has no
-follow-up fixup commits or historical verification reports.
+The Linux series contains six feature commits:
+
+1. Enable CBQRI resource allocation and monitoring.
+2. Add memory bandwidth weight control and its new-group defaults.
+3. Prevent control-ID reuse after failed cleanup.
+4. Support CBQRI inactive bandwidth entries.
+5. Test group creation, cleanup and reuse.
+6. Document bandwidth control and group lifecycle.
+
+The former six prerequisite commits are combined into the first feature.
+Default-value support accompanies MWEIGHT. Interface adaptation and error
+handling are included with the functionality they enable.
 
 The QEMU series contains three commits: allocation/reset semantics,
-allocation diagnostics and fault injection, and qtest coverage.
+allocation diagnostics and test controls, and qtest coverage. The test
+controls can emit repeated resource descriptors to exercise RQSC record
+traversal while retaining one descriptor by default.
 
 == Final behavior
 
@@ -56,39 +65,42 @@ a Linux host using the exact Git source snapshots below.
 [cols="1,3",options="header"]
 |===
 | Tree | Revision
-| Linux | https://github.com/cuiyunhui/linux/commit/898fd86a2fe8a3987f1015cb0310111617009034[`898fd86a2fe8`], based on `4ffe8b8f0cd0`.
-| QEMU | https://github.com/cuiyunhui/qemu/commit/059ed7729afd833877c47ac999f5577df035d82f[`059ed7729`], based on `637cb1b6c`.
+| Linux | https://github.com/cuiyunhui/linux/commit/305410c6a3af892fc9c1502ae51604b20cfbbcfd[`305410c6a3af`], based on `4ffe8b8f0cd0`.
+| QEMU | https://github.com/cuiyunhui/qemu/commit/944976dc9be7e843e9ae8a3a1d4bb319d0a80912[`944976dc9`], based on `637cb1b6c`.
 |===
 
 The tested kernel Image has SHA-256
-`bc40d788a0b25443b199f1066e15499c5287f1c3f48191f342d79112cdaee110`.
+`dca6c247f6f7827da0613eb94dc44ba7d6e9d1e636c82912413a614e93a6b8a3`.
 The tested QEMU binary has SHA-256
-`21e249efd9def1faac960c6e02e4bd4f8d32d0f304bc3ed9a241b8f8a3f7a5f9`.
+`13aeed7d6ecb500e069b262489ebfa626da0e8fc81f55754d2466ea5e8948650`.
 
 The evidence directory for this report is
-link:../validation/bw-inactive-entry-review-v2/[validation/bw-inactive-entry-review-v2].
+link:../validation/bw-inactive-entry-review-v3/[validation/bw-inactive-entry-review-v3].
 
-* Linux: all 12 commit stages build an RV64 Image successfully.
+* Linux: all six commit stages build an RV64 Image successfully.
 * QEMU: all three commit stages build successfully.
 * QEMU qtest: all 15 tests pass, including reset, both sharing directions,
   target reactivation, reservation accounting and injected failures.
-* Linux integration: all 17 scenarios pass. The latest successful logs
+* Linux integration: all 18 scenarios pass. The latest successful logs
   contain exactly the 16 expected injected operation failures.
+* Foundation checks: 12 RQSC record cases and six capacity configuration
+  cases pass using the actual kernel functions in isolated C harnesses.
 * Every Linux commit passes strict checkpatch with zero errors, warnings
   and checks. Every QEMU commit passes its checkpatch with zero errors
   and warnings.
 
-See link:../validation/bw-inactive-entry-review-v2/linux-build.log[Linux builds],
-link:../validation/bw-inactive-entry-review-v2/qemu-build.log[QEMU builds],
-link:../validation/bw-inactive-entry-review-v2/qemu-qtest.log[qtest output],
-link:../validation/bw-inactive-entry-review-v2/linux-e2e-summary.log[Linux scenario results]
-and link:../validation/bw-inactive-entry-review-v2/checkpatch.log[per-commit checkpatch].
+See link:../validation/bw-inactive-entry-review-v3/linux-build.log[Linux builds],
+link:../validation/bw-inactive-entry-review-v3/qemu-build.log[QEMU builds],
+link:../validation/bw-inactive-entry-review-v3/qemu-qtest.log[qtest output],
+link:../validation/bw-inactive-entry-review-v3/linux-e2e-summary.log[Linux scenario results]
+and link:../validation/bw-inactive-entry-review-v3/checkpatch.log[per-commit checkpatch].
 
 The optional Linux integration test covers:
 
 [cols="1,4",options="header"]
 |===
 | Case | Behavior
+| rqsc_multiple | Multiple resource descriptors preserve the next controller boundary.
 | default | New group accepts task and CPU assignment without prior bandwidth configuration; weight updates and hard limits.
 | lifecycle | Failed cleanup, task/CPU migration, unchanged-value restoration, clean reuse, both sharing directions and repeated group cycles.
 | unmount | Recovery from failed cleanup across unmount and remount.
@@ -110,6 +122,13 @@ The optional Linux integration test covers:
 
 The runner checks entry readback, completion markers and expected injected
 failure counts, and rejects unexpected kernel failures.
+
+The foundation checks extract the actual C functions from the kernel tree.
+Twelve RQSC cases cover record boundaries, resource-specific lengths,
+unsupported locators and malformed records. Six capacity cases use mocked
+MMIO to check failed configuration, failed readback, same-value retry and
+DATA/CODE selection after CDP changes. These are isolated C checks rather
+than capacity-hardware integration tests.
 
 == Reproduction
 
@@ -146,7 +165,31 @@ For an incremental per-commit build, refresh extracted source timestamps
 or use a clean output directory. Git archive timestamps can otherwise
 leave object files from a later source version in the build directory.
 
+Run the isolated foundation checks on a Linux host:
+
+[source,shell]
+----
+python3 validation/bw-inactive-entry-review-v3/run-foundation-tests.py \
+    --linux /path/to/linux \
+    --output /path/to/foundation-results
+----
+
+The host needs a C compiler. The script extracts the supplied tree's
+functions and uses the kernel's signed-comparison warning setting for the
+isolated harnesses.
+
 == Scope and next review
+
+RQSC controller and resource lengths are traversed and checked. This PoC
+binds one processor-cache ID or memory proximity domain per controller;
+repeated descriptors of that locator are accepted. Different locators and
+unsupported resource types are skipped without misreading the following
+controller. Malformed lengths reject the table.
+
+The PoC exposes domains per physical controller. The two-controller cases
+check that configuration and cleanup reach both devices; aggregation of
+several controllers into one logical resource remains outside this driver
+prototype.
 
 The tests validate register state, unique-reservation accounting and Linux
 control-group lifecycle. QEMU has no physical bandwidth arbiter, so these
