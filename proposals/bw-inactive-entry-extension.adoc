@@ -165,6 +165,16 @@ continue to apply.
 No new register or operation is required. `CONFIG_LIMIT` provides both
 `active -> inactive` and `inactive -> active` transitions.
 
+Software can keep unallocated identifiers inactive and initialize each
+supported AT to an independent active non-reserved-only allocation
+(`Rbwb=0`, `Mweight=1`) when creating a group. Initialization must finish
+before the group accepts task or CPU assignments. These are software
+lifecycle choices; the hardware reset state defined above is unchanged.
+
+If group creation partially succeeds and then fails, software must clean
+the affected entries before releasing the identifier. Failed cleanup keeps
+the identifier unavailable until cleanup is successfully retried.
+
 To retire an `RCID`, software first stops assigning that identifier to
 new requests. For example, Linux moves the group's tasks and CPU defaults
 back to the default group before clearing its controller entries.
@@ -223,3 +233,5 @@ CBQRI bandwidth inactive-entry extension through the Fast Track process.
 
 * CBQRI version 1.0:
   https://github.com/riscv-non-isa/riscv-cbqri/releases/tag/v1.0
+* Reviewed PoC implementation and validation:
+  link:bw-inactive-entry-poc.adoc[CBQRI inactive-entry PoC report]

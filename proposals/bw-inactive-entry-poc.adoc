@@ -1,0 +1,162 @@
+= CBQRI Inactive-Entry PoC: Review v2
+
+This report describes the reviewed PoC for the proposed bandwidth
+inactive-entry extension. It validates allocation state and Linux resctrl
+lifecycle behavior. The discovery encoding and the Linux weight interface
+remain proposals for community review.
+
+== Implementation
+
+* https://github.com/cuiyunhui/linux/tree/cbqri-inactive-entry-review-v2[Linux]
+* https://github.com/cuiyunhui/qemu/tree/cbqri-inactive-entry-review-v2[QEMU]
+* link:bw-inactive-entry-extension.adoc[Inactive-entry proposal]
+* https://github.com/cuiyunhui/linux/blob/cbqri-inactive-entry-review-v2/Documentation/arch/riscv/cbqri-inactive-entry.rst[Linux usage and lifecycle documentation]
+
+The Linux series contains six prerequisite integration commits followed by
+six commits covering explicit defaults, MWEIGHT, generic control-ID
+lifecycle hooks, the CBQRI implementation, integration tests and one usage
+document. Each feature includes its error handling; the series has no
+follow-up fixup commits or historical verification reports.
+
+The QEMU series contains three commits: allocation/reset semantics,
+allocation diagnostics and fault injection, and qtest coverage.
+
+== Final behavior
+
+* Unused nonzero RCIDs reset to independent inactive entries for every
+  supported AT. RCID 0 retains the base reset behavior.
+* A new Linux group initializes every supported AT independently with
+  `Rbwb=0`, `Mweight=1`, and `useShared=0` before task or CPU assignment is
+  exposed. Weight zero remains a legal configuration.
+* CODE sharing DATA, and DATA sharing CODE, retain their stored alias when
+  the target becomes inactive. Effective allocation follows target
+  reactivation. An alias consumes no additional reserved budget.
+* Removing a group moves its tasks and CPU defaults to the default group,
+  then clears all supported AT entries in every affected controller. An
+  RCID is reusable only after all required cleanup succeeds.
+* Failed creation rolls back partially initialized entries. A failed
+  rollback retains the RCID for cleanup retry without exposing the failed
+  group. Mount preparation also prevents reuse after failed teardown.
+* Configuration and cleanup failures invalidate controller caches. Reading
+  schemata after a partial weight update preserves the need to retry AT
+  entries that have not reached the requested value.
+
+On legacy or mixed controllers, Linux uses legal positive reservations.
+The extension-specific cleanup guarantee applies when every allocation
+controller supports inactive entries. A generic AT-sharing user interface
+is a separate Linux review topic; the tests establish aliases through MMIO.
+
+== Validation snapshot
+
+Validation status: passed.
+
+Validation date: 2026-12-17. All builds and guest tests were performed on
+a Linux host using the exact Git source snapshots below.
+
+[cols="1,3",options="header"]
+|===
+| Tree | Revision
+| Linux | https://github.com/cuiyunhui/linux/commit/898fd86a2fe8a3987f1015cb0310111617009034[`898fd86a2fe8`], based on `4ffe8b8f0cd0`.
+| QEMU | https://github.com/cuiyunhui/qemu/commit/059ed7729afd833877c47ac999f5577df035d82f[`059ed7729`], based on `637cb1b6c`.
+|===
+
+The tested kernel Image has SHA-256
+`bc40d788a0b25443b199f1066e15499c5287f1c3f48191f342d79112cdaee110`.
+The tested QEMU binary has SHA-256
+`21e249efd9def1faac960c6e02e4bd4f8d32d0f304bc3ed9a241b8f8a3f7a5f9`.
+
+The evidence directory for this report is
+link:../validation/bw-inactive-entry-review-v2/[validation/bw-inactive-entry-review-v2].
+
+* Linux: all 12 commit stages build an RV64 Image successfully.
+* QEMU: all three commit stages build successfully.
+* QEMU qtest: all 15 tests pass, including reset, both sharing directions,
+  target reactivation, reservation accounting and injected failures.
+* Linux integration: all 17 scenarios pass. The latest successful logs
+  contain exactly the 16 expected injected operation failures.
+* Every Linux commit passes strict checkpatch with zero errors, warnings
+  and checks. Every QEMU commit passes its checkpatch with zero errors
+  and warnings.
+
+See link:../validation/bw-inactive-entry-review-v2/linux-build.log[Linux builds],
+link:../validation/bw-inactive-entry-review-v2/qemu-build.log[QEMU builds],
+link:../validation/bw-inactive-entry-review-v2/qemu-qtest.log[qtest output],
+link:../validation/bw-inactive-entry-review-v2/linux-e2e-summary.log[Linux scenario results]
+and link:../validation/bw-inactive-entry-review-v2/checkpatch.log[per-commit checkpatch].
+
+The optional Linux integration test covers:
+
+[cols="1,4",options="header"]
+|===
+| Case | Behavior
+| default | New group accepts task and CPU assignment without prior bandwidth configuration; weight updates and hard limits.
+| lifecycle | Failed cleanup, task/CPU migration, unchanged-value restoration, clean reuse, both sharing directions and repeated group cycles.
+| unmount | Recovery from failed cleanup across unmount and remount.
+| repeated | Mount stays unavailable until repeated cleanup failures are resolved.
+| data_failure | DATA cleanup failure retains the group and permits retry.
+| create_failure | Partial initialization rolls back before releasing the RCID.
+| rollback_failure | Failed rollback quarantines the RCID until cleanup succeeds.
+| no_at | Controller without AT differentiation uses its supported allocation.
+| root_cache | Reservation cache uses bandwidth-block units.
+| legacy | Nonzero defaults remain valid without the extension.
+| multi | Partial setup and pending-ID recovery across two controllers.
+| mixed | Zero reservations stay unavailable on mixed controller versions.
+| custom | All supported ATs, including custom AT 6, initialize and retire.
+| weight_read_retry | Schemata read after a partial MWEIGHT update does not suppress retry.
+| weight_active_at | Inactive DATA does not hide independently active CODE.
+| limits | Exposed reservation range respects controller block limits.
+| update_failure | A hardware update followed by an error cannot remain hidden by the old cache.
+|===
+
+The runner checks entry readback, completion markers and expected injected
+failure counts, and rejects unexpected kernel failures.
+
+== Reproduction
+
+Build QEMU with `riscv64-softmmu` and qtests enabled. Build the Linux series
+for RV64 with `CONFIG_RISCV_ISA_SSQOSID=y`, `CONFIG_RESCTRL_FS=y`,
+`CONFIG_ACPI=y`, `CONFIG_SMP=y` and `CONFIG_DEVMEM=y`.
+
+Run the QEMU regression test from the build directory:
+
+[source,shell]
+----
+QTEST_QEMU_BINARY=./qemu-system-riscv64 ./tests/qtest/riscv-cbqri-test
+----
+
+Run the integration test on the QEMU host:
+
+[source,shell]
+----
+python3 tools/testing/selftests/resctrl/cbqri-inactive-entry.py \
+    --qemu /path/to/qemu-system-riscv64 \
+    --kernel /path/to/Image \
+    --initrd /path/to/rootfs.cpio \
+    --opensbi /path/to/fw_dynamic.bin \
+    --firmware /path/to/edk2-riscv-code.fd \
+    --output /path/to/results
+----
+
+The initramfs must provide a root shell, `mount`, `umount`, `grep` and
+`devmem`. The runner uses two virtual CPUs, ACPI controller discovery,
+Ssqosid enabled and Smstateen disabled. This permits testing with supplied
+firmware that does not delegate the SRMCFG state-enable bit.
+
+For an incremental per-commit build, refresh extracted source timestamps
+or use a clean output directory. Git archive timestamps can otherwise
+leave object files from a later source version in the build directory.
+
+== Scope and next review
+
+The tests validate register state, unique-reservation accounting and Linux
+control-group lifecycle. QEMU has no physical bandwidth arbiter, so these
+results do not validate request throughput, latency or the hardware mechanism
+that guarantees forward progress for inactive allocations. Device QoS ID
+lifetime and firmware delegation are also outside this validation.
+
+Community review can now assess the inactive/reset/sharing semantics and
+the software cleanup contract against the proposal. Discovery version
+assignment and normative specification wording still require agreement.
+The Linux MWEIGHT and AT-sharing interfaces require separate upstream
+discussion. This report does not indicate that the extension is ratified
+or that the Linux implementation has been accepted upstream.

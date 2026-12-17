@@ -1,0 +1,38 @@
+# random seed: R02Se85842378b85e18028007033db3e5130
+1..15
+# Start of riscv64 tests
+# Start of riscv tests
+# Start of cbqri tests
+# starting QEMU: exec ./qemu-system-riscv64 -qtest unix:/tmp/qtest-2853373.sock -qtest-log /dev/null -chardev socket,path=/tmp/qtest-2853373.qmp,id=char0 -object monitor-qmp,id=qmp0,chardev=char0 -display none -audio none -run-with exit-with-parent=on -machine virt -nodefaults -display none -device riscv.cbqri.bandwidth,id=bw,mmio_base=0x1000000,max_rcids=8,nbwblks=16,mrbwb=8,inactive-entry=on,fail-active-rcid=1,fail-active-at=0,fail-active-count=1,fail-active-rbwb=4,fail-active-after-update=on  -accel qtest
+ok 1 /riscv64/riscv/cbqri/failure-after-update
+# starting QEMU: exec ./qemu-system-riscv64 -qtest unix:/tmp/qtest-2853373.sock -qtest-log /dev/null -chardev socket,path=/tmp/qtest-2853373.qmp,id=char0 -object monitor-qmp,id=qmp0,chardev=char0 -display none -audio none -run-with exit-with-parent=on -machine virt -nodefaults -display none -device riscv.cbqri.bandwidth,id=bw,mmio_base=0x1000000,max_rcids=8,nbwblks=16,mrbwb=8,inactive-entry=on,at_custom=on  -accel qtest
+ok 2 /riscv64/riscv/cbqri/custom-access-type
+# starting QEMU: exec ./qemu-system-riscv64 -qtest unix:/tmp/qtest-2853373.sock -qtest-log /dev/null -chardev socket,path=/tmp/qtest-2853373.qmp,id=char0 -object monitor-qmp,id=qmp0,chardev=char0 -display none -audio none -run-with exit-with-parent=on -machine virt -nodefaults -display none -device riscv.cbqri.bandwidth,id=bw,mmio_base=0x1000000,max_rcids=8,nbwblks=16,mrbwb=8,inactive-entry=on,fail-active-rcid=1,fail-active-at=1,fail-active-count=2,fail-active-mweight=9  -accel qtest
+ok 3 /riscv64/riscv/cbqri/active-failure
+# starting QEMU: exec ./qemu-system-riscv64 -qtest unix:/tmp/qtest-2853373.sock -qtest-log /dev/null -chardev socket,path=/tmp/qtest-2853373.qmp,id=char0 -object monitor-qmp,id=qmp0,chardev=char0 -display none -audio none -run-with exit-with-parent=on -machine virt -nodefaults -display none -device riscv.cbqri.bandwidth,id=bw,mmio_base=0x1000000,max_rcids=8,nbwblks=16,mrbwb=8,inactive-entry=on,fail-inactive-rcid=1,fail-inactive-at=1,fail-inactive-count=3  -accel qtest
+ok 4 /riscv64/riscv/cbqri/repeated-inactive-failure
+# starting QEMU: exec ./qemu-system-riscv64 -qtest unix:/tmp/qtest-2853373.sock -qtest-log /dev/null -chardev socket,path=/tmp/qtest-2853373.qmp,id=char0 -object monitor-qmp,id=qmp0,chardev=char0 -display none -audio none -run-with exit-with-parent=on -machine virt -nodefaults -display none -device riscv.cbqri.bandwidth,id=bw,mmio_base=0x1000000,max_rcids=8,nbwblks=16,mrbwb=8,inactive-entry=on,fail-inactive-rcid=1,fail-inactive-at=1,fail-inactive-once=on  -accel qtest
+ok 5 /riscv64/riscv/cbqri/inactive-failure
+# starting QEMU: exec ./qemu-system-riscv64 -qtest unix:/tmp/qtest-2853373.sock -qtest-log /dev/null -chardev socket,path=/tmp/qtest-2853373.qmp,id=char0 -object monitor-qmp,id=qmp0,chardev=char0 -display none -audio none -run-with exit-with-parent=on -machine virt -nodefaults -display none -device riscv.cbqri.bandwidth,id=bw,mmio_base=0x1000000,max_rcids=8,nbwblks=16,mrbwb=8,inactive-entry=on  -accel qtest
+ok 6 /riscv64/riscv/cbqri/code-shares-data
+# starting QEMU: exec ./qemu-system-riscv64 -qtest unix:/tmp/qtest-2853373.sock -qtest-log /dev/null -chardev socket,path=/tmp/qtest-2853373.qmp,id=char0 -object monitor-qmp,id=qmp0,chardev=char0 -display none -audio none -run-with exit-with-parent=on -machine virt -nodefaults -display none -device riscv.cbqri.bandwidth,id=bw,mmio_base=0x1000000,max_rcids=8,nbwblks=16,mrbwb=8,inactive-entry=on  -accel qtest
+ok 7 /riscv64/riscv/cbqri/data-shares-code
+# starting QEMU: exec ./qemu-system-riscv64 -qtest unix:/tmp/qtest-2853373.sock -qtest-log /dev/null -chardev socket,path=/tmp/qtest-2853373.qmp,id=char0 -object monitor-qmp,id=qmp0,chardev=char0 -display none -audio none -run-with exit-with-parent=on -machine virt -nodefaults -display none -device riscv.cbqri.bandwidth,id=bw,mmio_base=0x1000000,max_rcids=8,nbwblks=16,mrbwb=8,inactive-entry=on  -accel qtest
+ok 8 /riscv64/riscv/cbqri/undefined-sharing
+# starting QEMU: exec ./qemu-system-riscv64 -qtest unix:/tmp/qtest-2853373.sock -qtest-log /dev/null -chardev socket,path=/tmp/qtest-2853373.qmp,id=char0 -object monitor-qmp,id=qmp0,chardev=char0 -display none -audio none -run-with exit-with-parent=on -machine virt -nodefaults -display none -device riscv.cbqri.bandwidth,id=bw,mmio_base=0x1000000,max_rcids=8,nbwblks=16,mrbwb=8,inactive-entry=on  -accel qtest
+ok 9 /riscv64/riscv/cbqri/reset
+# starting QEMU: exec ./qemu-system-riscv64 -qtest unix:/tmp/qtest-2853373.sock -qtest-log /dev/null -chardev socket,path=/tmp/qtest-2853373.qmp,id=char0 -object monitor-qmp,id=qmp0,chardev=char0 -display none -audio none -run-with exit-with-parent=on -machine virt -nodefaults -display none -device riscv.cbqri.bandwidth,id=bw,mmio_base=0x1000000,max_rcids=8,nbwblks=16,mrbwb=8,inactive-entry=off  -accel qtest
+ok 10 /riscv64/riscv/cbqri/legacy-reset
+# starting QEMU: exec ./qemu-system-riscv64 -qtest unix:/tmp/qtest-2853373.sock -qtest-log /dev/null -chardev socket,path=/tmp/qtest-2853373.qmp,id=char0 -object monitor-qmp,id=qmp0,chardev=char0 -display none -audio none -run-with exit-with-parent=on -machine virt -nodefaults -display none -device riscv.cbqri.bandwidth,id=bw,mmio_base=0x1000000,max_rcids=8,nbwblks=16,mrbwb=8,inactive-entry=on,at_data=off,at_code=off  -accel qtest
+ok 11 /riscv64/riscv/cbqri/reset-without-at
+# starting QEMU: exec ./qemu-system-riscv64 -qtest unix:/tmp/qtest-2853373.sock -qtest-log /dev/null -chardev socket,path=/tmp/qtest-2853373.qmp,id=char0 -object monitor-qmp,id=qmp0,chardev=char0 -display none -audio none -run-with exit-with-parent=on -machine virt -nodefaults -display none -device riscv.cbqri.bandwidth,id=bw,mmio_base=0x1000000,max_rcids=8,nbwblks=16,mrbwb=8,inactive-entry=off  -accel qtest
+ok 12 /riscv64/riscv/cbqri/legacy-rejects-zero-rbwb
+# starting QEMU: exec ./qemu-system-riscv64 -qtest unix:/tmp/qtest-2853373.sock -qtest-log /dev/null -chardev socket,path=/tmp/qtest-2853373.qmp,id=char0 -object monitor-qmp,id=qmp0,chardev=char0 -display none -audio none -run-with exit-with-parent=on -machine virt -nodefaults -display none -device riscv.cbqri.bandwidth,id=bw,mmio_base=0x1000000,max_rcids=8,nbwblks=16,mrbwb=8,inactive-entry=on  -accel qtest
+ok 13 /riscv64/riscv/cbqri/inactive-entry
+# starting QEMU: exec ./qemu-system-riscv64 -qtest unix:/tmp/qtest-2853373.sock -qtest-log /dev/null -chardev socket,path=/tmp/qtest-2853373.qmp,id=char0 -object monitor-qmp,id=qmp0,chardev=char0 -display none -audio none -run-with exit-with-parent=on -machine virt -nodefaults -display none -device riscv.cbqri.bandwidth,id=bw,mmio_base=0x1000000,max_rcids=8,nbwblks=16,mrbwb=8,inactive-entry=on  -accel qtest
+ok 14 /riscv64/riscv/cbqri/access-types
+# starting QEMU: exec ./qemu-system-riscv64 -qtest unix:/tmp/qtest-2853373.sock -qtest-log /dev/null -chardev socket,path=/tmp/qtest-2853373.qmp,id=char0 -object monitor-qmp,id=qmp0,chardev=char0 -display none -audio none -run-with exit-with-parent=on -machine virt -nodefaults -display none -device riscv.cbqri.bandwidth,id=bw,mmio_base=0x1000000,max_rcids=8,nbwblks=16,mrbwb=8,inactive-entry=on,at_data=off,at_code=on  -accel qtest
+ok 15 /riscv64/riscv/cbqri/code-only-access-type
+# End of cbqri tests
+# End of riscv tests
+# End of riscv64 tests

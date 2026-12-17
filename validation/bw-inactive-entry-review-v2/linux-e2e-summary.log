@@ -1,0 +1,38 @@
+default: PASS; injected failures expected=0 actual=0
+E2E_STEP:new_group_runs_without_explicit_bandwidth_configuration
+lifecycle: PASS; injected failures expected=1 actual=1
+E2E_STEP:partial_cleanup_cache_tasks_cpu
+E2E_STEP:clean_same_value_reuse
+E2E_STEP:bidirectional_sharing_release
+E2E_STEP:twenty_cycles
+unmount: PASS; injected failures expected=1 actual=1
+E2E_STEP:unmount_failure_recovered
+repeated: PASS; injected failures expected=3 actual=3
+E2E_STEP:mount_blocked_until_cleanup_succeeds
+data_failure: PASS; injected failures expected=1 actual=1
+E2E_STEP:data_cleanup_failure_retry
+create_failure: PASS; injected failures expected=1 actual=1
+E2E_STEP:partial_activation_rolled_back_before_id_release
+rollback_failure: PASS; injected failures expected=4 actual=4
+E2E_STEP:rollback_failure_quarantines_id_until_successful_retry
+no_at: PASS; injected failures expected=0 actual=0
+E2E_STEP:non_differentiated_controller_default_and_cleanup
+root_cache: PASS; injected failures expected=0 actual=0
+E2E_STEP:root_bandwidth_cache_uses_block_units
+legacy: PASS; injected failures expected=0 actual=0
+E2E_STEP:legacy_allocations_remain_valid_without_zero_reservations
+multi: PASS; injected failures expected=3 actual=3
+E2E_STEP:multi_controller_partial_setup_and_pending_id_recovery
+mixed: PASS; injected failures expected=0 actual=0
+E2E_STEP:mixed_controllers_use_legal_nonzero_reservations
+custom: PASS; injected failures expected=0 actual=0
+E2E_STEP:all_supported_access_types_are_initialized_and_retired
+weight_read_retry: PASS; injected failures expected=1 actual=1
+E2E_STEP:schemata_read_preserves_partial_weight_retry
+weight_active_at: PASS; injected failures expected=0 actual=0
+E2E_STEP:inactive_data_does_not_hide_independent_active_code
+limits: PASS; injected failures expected=0 actual=0
+E2E_STEP:bandwidth_range_respects_controller_block_limit
+update_failure: PASS; injected failures expected=1 actual=1
+E2E_STEP:failed_update_cannot_hide_changed_hardware_behind_old_cache
+TOTAL: 17/17 PASS; injected failures expected=16 actual=16
