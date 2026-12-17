@@ -1,4 +1,4 @@
-= CBQRI Inactive-Entry PoC: Review v3
+= CBQRI Inactive-Entry PoC: Review v4
 
 This report describes the reviewed PoC for the proposed bandwidth
 inactive-entry extension. It validates allocation state and Linux resctrl
@@ -7,23 +7,24 @@ remain proposals for community review.
 
 == Implementation
 
-* https://github.com/cuiyunhui/linux/tree/cbqri-inactive-entry-review-v3[Linux]
+* https://github.com/cuiyunhui/linux/tree/cbqri-inactive-entry-review-v4[Linux]
 * https://github.com/cuiyunhui/qemu/tree/cbqri-inactive-entry-review-v3[QEMU]
 * link:bw-inactive-entry-extension.adoc[Inactive-entry proposal]
-* https://github.com/cuiyunhui/linux/blob/cbqri-inactive-entry-review-v3/Documentation/arch/riscv/cbqri-inactive-entry.rst[Linux usage and lifecycle documentation]
+* https://github.com/cuiyunhui/linux/blob/cbqri-inactive-entry-review-v4/Documentation/arch/riscv/cbqri-inactive-entry.rst[Linux usage and lifecycle documentation]
 
 The Linux series contains six feature commits:
 
 1. Enable CBQRI resource allocation and monitoring.
-2. Add memory bandwidth weight control and its new-group defaults.
+2. Add memory bandwidth weight control.
 3. Prevent control-ID reuse after failed cleanup.
 4. Support CBQRI inactive bandwidth entries.
 5. Test group creation, cleanup and reuse.
 6. Document bandwidth control and group lifecycle.
 
 The former six prerequisite commits are combined into the first feature.
-Default-value support accompanies MWEIGHT. Interface adaptation and error
-handling are included with the functionality they enable.
+Capability-derived bandwidth ranges, granularity and default-value support
+accompany the allocation feature. Interface adaptation and error handling
+are included with the functionality they enable.
 
 The QEMU series contains three commits: allocation/reset semantics,
 allocation diagnostics and test controls, and qtest coverage. The test
@@ -34,15 +35,19 @@ traversal while retaining one descriptor by default.
 
 * Unused nonzero RCIDs reset to independent inactive entries for every
   supported AT. RCID 0 retains the base reset behavior.
-* A new Linux group initializes every supported AT independently with
+* The default group and new Linux groups start with the minimum legal
+  reservation. With the extension, every supported AT initializes to
   `Rbwb=0`, `Mweight=1`, and `useShared=0` before task or CPU assignment is
-  exposed. Weight zero remains a legal configuration.
+  exposed. Legacy controllers use the minimum positive reservation. Weight
+  zero remains a legal configuration.
 * CODE sharing DATA, and DATA sharing CODE, retain their stored alias when
   the target becomes inactive. Effective allocation follows target
   reactivation. An alias consumes no additional reserved budget.
 * Removing a group moves its tasks and CPU defaults to the default group,
-  then clears all supported AT entries in every affected controller. An
-  RCID is reusable only after all required cleanup succeeds.
+  then clears all supported AT entries in every affected inactive-capable
+  controller. An RCID is reusable only after all required cleanup succeeds.
+  On mixed systems, inactive-capable controllers are cleaned independently
+  while legacy controllers retain legal positive reservations.
 * Failed creation rolls back partially initialized entries. A failed
   rollback retains the RCID for cleanup retry without exposing the failed
   group. Mount preparation also prevents reuse after failed teardown.
@@ -50,10 +55,11 @@ traversal while retaining one descriptor by default.
   schemata after a partial weight update preserves the need to retry AT
   entries that have not reached the requested value.
 
-On legacy or mixed controllers, Linux uses legal positive reservations.
-The extension-specific cleanup guarantee applies when every allocation
-controller supports inactive entries. A generic AT-sharing user interface
-is a separate Linux review topic; the tests establish aliases through MMIO.
+On legacy controllers, Linux uses legal positive reservations. On mixed
+systems, each inactive-capable controller is cleaned independently while
+legacy controllers retain their existing retirement behavior. A generic
+AT-sharing user interface is a separate Linux review topic; the tests
+establish aliases through MMIO.
 
 == Validation snapshot
 
@@ -65,35 +71,36 @@ a Linux host using the exact Git source snapshots below.
 [cols="1,3",options="header"]
 |===
 | Tree | Revision
-| Linux | https://github.com/cuiyunhui/linux/commit/305410c6a3af892fc9c1502ae51604b20cfbbcfd[`305410c6a3af`], based on `4ffe8b8f0cd0`.
+| Linux | https://github.com/cuiyunhui/linux/commit/846a9cb82109965befc27dc992d188e67b1586cf[`846a9cb82109`], based on `4ffe8b8f0cd0`.
 | QEMU | https://github.com/cuiyunhui/qemu/commit/944976dc9be7e843e9ae8a3a1d4bb319d0a80912[`944976dc9`], based on `637cb1b6c`.
 |===
 
 The tested kernel Image has SHA-256
-`dca6c247f6f7827da0613eb94dc44ba7d6e9d1e636c82912413a614e93a6b8a3`.
+`a868ba04a5595fc324058f8e05fe50bd6ebf1a43e068c31ca4ee10aaf40e3c31`.
 The tested QEMU binary has SHA-256
 `13aeed7d6ecb500e069b262489ebfa626da0e8fc81f55754d2466ea5e8948650`.
 
 The evidence directory for this report is
-link:../validation/bw-inactive-entry-review-v3/[validation/bw-inactive-entry-review-v3].
+link:../validation/bw-inactive-entry-review-v4/[validation/bw-inactive-entry-review-v4].
 
-* Linux: all six commit stages build an RV64 Image successfully.
+* Linux: the v4 tip builds an RV64 Image successfully.
 * QEMU: all three commit stages build successfully.
 * QEMU qtest: all 15 tests pass, including reset, both sharing directions,
   target reactivation, reservation accounting and injected failures.
-* Linux integration: all 18 scenarios pass. The latest successful logs
-  contain exactly the 16 expected injected operation failures.
+* Linux integration: all 20 scenarios pass. The latest successful logs
+  contain exactly the 16 expected injected operation failures and the one
+  expected reservation-budget failure in `root_default`.
 * Foundation checks: 12 RQSC record cases and six capacity configuration
   cases pass using the actual kernel functions in isolated C harnesses.
 * Every Linux commit passes strict checkpatch with zero errors, warnings
   and checks. Every QEMU commit passes its checkpatch with zero errors
   and warnings.
 
-See link:../validation/bw-inactive-entry-review-v3/linux-build.log[Linux builds],
-link:../validation/bw-inactive-entry-review-v3/qemu-build.log[QEMU builds],
-link:../validation/bw-inactive-entry-review-v3/qemu-qtest.log[qtest output],
-link:../validation/bw-inactive-entry-review-v3/linux-e2e-summary.log[Linux scenario results]
-and link:../validation/bw-inactive-entry-review-v3/checkpatch.log[per-commit checkpatch].
+See link:../validation/bw-inactive-entry-review-v4/linux-build.log[Linux build],
+link:../validation/bw-inactive-entry-review-v4/qemu-build.log[QEMU builds],
+link:../validation/bw-inactive-entry-review-v4/qemu-qtest.log[qtest output],
+link:../validation/bw-inactive-entry-review-v4/linux-e2e-summary.log[Linux scenario results]
+and link:../validation/bw-inactive-entry-review-v4/checkpatch.log[per-commit checkpatch].
 
 The optional Linux integration test covers:
 
@@ -102,6 +109,8 @@ The optional Linux integration test covers:
 | Case | Behavior
 | rqsc_multiple | Multiple resource descriptors preserve the next controller boundary.
 | default | New group accepts task and CPU assignment without prior bandwidth configuration; weight updates and hard limits.
+| root_default | Default group leaves reservation budget for new groups; two 40% reservations succeed and a third fails.
+| granularity | Percentage granularity maps positive values to blocks and aligns the maximum with MRBWB.
 | lifecycle | Failed cleanup, task/CPU migration, unchanged-value restoration, clean reuse, both sharing directions and repeated group cycles.
 | unmount | Recovery from failed cleanup across unmount and remount.
 | repeated | Mount stays unavailable until repeated cleanup failures are resolved.

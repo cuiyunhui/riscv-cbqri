@@ -1,0 +1,24 @@
+== 11404ab805b2d451c31fc4bc71baf81f0f64a989 riscv: resctrl: Enable CBQRI resource allocation and monitoring
+total: 0 errors, 0 warnings, 0 checks, 2428 lines checked
+
+"[PATCH] riscv: resctrl: Enable CBQRI resource allocation and" has no obvious style problems and is ready for submission.
+== ddb2cc3f159c3ea5d46f3f683a238e1abc05b025 riscv: resctrl: Add memory bandwidth weight control
+total: 0 errors, 0 warnings, 0 checks, 325 lines checked
+
+"[PATCH] riscv: resctrl: Add memory bandwidth weight control" has no obvious style problems and is ready for submission.
+== be1053f42be496574b3866b9ee139db70464d354 resctrl: Prevent reuse of control IDs after failed cleanup
+total: 0 errors, 0 warnings, 0 checks, 191 lines checked
+
+"[PATCH] resctrl: Prevent reuse of control IDs after failed cleanup" has no obvious style problems and is ready for submission.
+== f33300130e117153d8d74f71bf719d127ded4ec7 riscv: resctrl: Support CBQRI inactive bandwidth entries
+total: 0 errors, 0 warnings, 0 checks, 487 lines checked
+
+"[PATCH] riscv: resctrl: Support CBQRI inactive bandwidth entries" has no obvious style problems and is ready for submission.
+== 0b14c63e133446f7d8bf299a13a966665c9cea1c selftests/resctrl: Test CBQRI group creation, cleanup and reuse
+total: 0 errors, 0 warnings, 0 checks, 749 lines checked
+
+"[PATCH] selftests/resctrl: Test CBQRI group creation, cleanup and" has no obvious style problems and is ready for submission.
+== 846a9cb82109965befc27dc992d188e67b1586cf docs: riscv: Describe CBQRI bandwidth control and group lifecycle
+total: 0 errors, 0 warnings, 0 checks, 201 lines checked
+
+"[PATCH] docs: riscv: Describe CBQRI bandwidth control and group" has no obvious style problems and is ready for submission.
