@@ -1,0 +1,235 @@
+= Fast-Track Proposal: CBQRI Bandwidth Inactive Entry
+
+This document requests approval to pursue the proposed CBQRI bandwidth
+inactive-entry extension through the Fast Track Architecture Extension
+process.
+
+== Fast-Track Proposer
+
+Proposer/Owner:: Yunhui Cui, ByteDance, cuiyunhui@bytedance.com
+Base specification:: https://github.com/riscv-non-isa/riscv-cbqri/releases/tag/v1.0[CBQRI version 1.0]
+
+== Introduction
+
+CBQRI version 1.0 configures a bandwidth-allocation entry for each resource
+control ID (`RCID`) and supported access-type (`AT`). A unique entry uses:
+
+* `Rbwb` for its reserved bandwidth blocks;
+* `Mweight` when competing for non-reserved or unused bandwidth; and
+* `useShared=0` to indicate that the entry does not share another
+  access-type's allocation.
+
+Version 1.0 requires:
+
+----
+1 <= Rbwb <= MRBWB
+----
+
+Because `Rbwb` must be at least 1, every configured unique allocation entry
+consumes at least one reserved bandwidth block. The sum of these reserved
+allocations must not exceed `MRBWB`.
+
+Operating systems dynamically create and remove resource-control groups. When
+a group is removed, software stops assigning its `RCID` and eventually returns
+the identifier to a free pool. CBQRI version 1.0 does not provide a state that
+releases all reserved bandwidth from the retired entry.
+
+This gap also affects a valid hard-limit entry with `Rbwb>0` and `Mweight=0`.
+Retiring that entry should not require software to assign a nonzero weight to
+a group that no longer exists.
+
+== Objectives
+
+The objectives are to:
+
+* define an inactive bandwidth-allocation entry that reserves no bandwidth;
+* use the existing `CONFIG_LIMIT` and `READ_LIMIT` operations;
+* permit deterministic retirement and reuse of an `RCID`; and
+* preserve all CBQRI version 1.0 configurations with `Rbwb>0`.
+
+== Proposed Extension
+
+=== Entry states
+
+For a unique allocation with `useShared=0`, the extension defines:
+
+[cols="1,1,4",options="header"]
+|===
+| `Rbwb`
+| `Mweight`
+| Entry state
+
+| greater than 0
+| greater than 0
+| Active entry with reserved bandwidth and weighted access to non-reserved or
+  unused bandwidth.
+
+| greater than 0
+| 0
+| Active hard-limit entry.
+
+| 0
+| greater than 0
+| Active non-reserved-only entry.
+
+| 0
+| 0
+| Inactive entry.
+|===
+
+The inactive state is therefore encoded as:
+
+----
+useShared = 0
+Rbwb      = 0
+Mweight   = 0
+----
+
+The `sharedAT` field has no effect when `useShared=0`.
+
+An active non-reserved-only entry reserves no bandwidth. It competes for
+non-reserved or unused bandwidth according to `Mweight`, with no guaranteed
+minimum bandwidth.
+
+=== Reset state
+
+After reset, every supported entry for a nonzero `RCID` is a unique inactive
+entry: `useShared=0`, `Rbwb=0`, and `Mweight=0`. Its `sharedAT` value has no
+effect.
+
+The CBQRI version 1.0 reset behavior for `RCID=0` is retained: it is active
+and receives all available bandwidth at reset, with other access-types of
+that `RCID` sharing its default allocation as specified by the base
+specification.
+
+=== Sharing and effective allocation
+
+Sharing is between access-types of the same `RCID`. An entry with
+`useShared=1` uses the allocation of the access-type selected by `sharedAT`;
+its own `Rbwb` and `Mweight` fields are ignored. The selected target must be
+configured with `useShared=0`.
+
+If the target becomes inactive, the sharing entry uses that inactive
+allocation. Its stored `useShared=1` and `sharedAT` configuration remains
+unchanged, and `READ_LIMIT` continues to report that stored configuration.
+If the target is later made active, the sharing entry uses the new allocation
+without needing to be reconfigured. This applies to both CODE sharing DATA
+and DATA sharing CODE.
+
+A sharing entry consumes no additional reserved bandwidth. Only unique
+entries contribute their `Rbwb` to the controller's reserved-budget sum.
+Self-sharing and a target that is itself shared retain the base
+specification's `UNSPECIFIED` behavior.
+
+The inactive state does not reinterpret any bandwidth-allocation encoding
+that is legal in CBQRI version 1.0, because version 1.0 does not permit
+`Rbwb=0`.
+
+=== Inactive-entry semantics
+
+An inactive entry:
+
+* reserves no bandwidth;
+* contributes 0 to the sum of reserved `Rbwb` allocations;
+* does not participate in `Mweight`-based competition for non-reserved or
+  unused bandwidth;
+* is reported by `READ_LIMIT` with `Rbwb=0`, `Mweight=0`, and `useShared=0`;
+  and
+* can be made active by a later successful `CONFIG_LIMIT` operation.
+
+The bandwidth provided to a request whose effective allocation is an inactive
+entry is `UNSPECIFIED`. However, the bandwidth controller must not prevent the
+request from making forward progress. This requirement also applies when
+an entry shares the inactive allocation of another access-type.
+
+The base specification's per-`RCID` weighting rules continue to apply to
+active entries. An inactive entry is excluded when selecting the weight for
+that `RCID`; it must not disable weighted competition by an independently
+configured active access-type of the same `RCID`.
+
+=== Operation interface
+
+For a bandwidth controller supporting this extension, the legal `Rbwb` range
+for a unique allocation is:
+
+----
+0 <= Rbwb <= MRBWB
+----
+
+To make the selected `RCID` and `AT` entry inactive, software programs
+`bc_bw_alloc` with `Rbwb=0`, `Mweight=0`, and `useShared=0`, then issues
+`CONFIG_LIMIT` through `bc_alloc_ctl`. A successful `READ_LIMIT` reports the
+same values. Existing operation completion, status, and validation rules
+continue to apply.
+
+No new register or operation is required. `CONFIG_LIMIT` provides both
+`active -> inactive` and `inactive -> active` transitions.
+
+Software can keep unallocated identifiers inactive and initialize each
+supported AT to an independent active non-reserved-only allocation
+(`Rbwb=0`, `Mweight=1`) when creating a group. Initialization must finish
+before the group accepts task or CPU assignments. These are software
+lifecycle choices; the hardware reset state defined above is unchanged.
+
+If group creation partially succeeds and then fails, software must clean
+the affected entries before releasing the identifier. Failed cleanup keeps
+the identifier unavailable until cleanup is successfully retried.
+
+To retire an `RCID`, software first stops assigning that identifier to
+new requests. For example, Linux moves the group's tasks and CPU defaults
+back to the default group before clearing its controller entries.
+
+Software then configures every supported access-type entry in every affected
+bandwidth controller as a unique inactive entry, including entries that were
+previously shared. No target-before-sharer ordering is required: a remaining
+sharer can temporarily use an inactive target while cleanup completes.
+
+The identifier can be returned to its free pool only after every required
+operation has completed successfully. A failed operation does not authorize
+reuse, even if other entries have already been cleared. Software must verify
+or complete cleanup before reuse, including across resource-management
+teardown and reinitialization. Successful retirement removes all sharing
+relations associated with that identifier.
+
+=== Discovery
+
+This proposal suggests using the existing `bc_capabilities.VER` field for
+discovery, with `0x11` as a candidate value. The final version assignment is
+subject to Architecture Review Committee confirmation.
+
+== Compatibility
+
+Existing CBQRI version 1.0 software does not configure `Rbwb=0`; its behavior
+is unchanged on a controller supporting this extension. All version 1.0
+configurations with `Rbwb>0` retain their existing semantics.
+
+Existing version 1.0 hardware need not implement the inactive state and can
+continue to reject `Rbwb=0`.
+
+== Exclusions
+
+This proposal does not:
+
+* modify the ratified CBQRI version 1.0 specification;
+* add a register or operation encoding;
+* change capacity-controller allocation semantics;
+* change bandwidth-monitoring semantics;
+* define the bandwidth represented by a bandwidth block;
+* define a bandwidth-arbitration algorithm.
+
+== Collaborations
+
+The initial proposal and inactive-entry semantics were discussed on the Data
+Center SIG mailing list:
+
+https://lists.riscv.org/g/sig-datacenter/topic/proposal_discussion_cbqri_bw/120373100
+
+== Request
+
+The proposer requests Architecture Review Committee approval to pursue the
+CBQRI bandwidth inactive-entry extension through the Fast Track process.
+
+== References
+
+* CBQRI version 1.0:
+  https://github.com/riscv-non-isa/riscv-cbqri/releases/tag/v1.0
