@@ -1,0 +1,4 @@
+tip 1f5b2779a716c1e1758b586afc11b137aff108ce PASS
+CC      arch/riscv/kernel/qos/qos_resctrl.o
+CC      fs/resctrl/ctrlmondata.o
+Kernel: arch/riscv/boot/Image is ready

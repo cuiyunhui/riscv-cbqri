@@ -233,3 +233,5 @@ CBQRI bandwidth inactive-entry extension through the Fast Track process.
 
 * CBQRI version 1.0:
   https://github.com/riscv-non-isa/riscv-cbqri/releases/tag/v1.0
+* Reviewed PoC implementation and validation:
+  link:bw-inactive-entry-poc.adoc[CBQRI inactive-entry PoC report]

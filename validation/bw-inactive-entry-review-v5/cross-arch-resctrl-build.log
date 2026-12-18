@@ -1,0 +1,2 @@
+arm64: fs/resctrl build PASS (CONFIG_RESCTRL_FS=y, CONFIG_ARM64_MPAM=y)
+x86: fs/resctrl build PASS (CONFIG_RESCTRL_FS=y, CONFIG_X86_CPU_RESCTRL=y)

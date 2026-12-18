@@ -1,0 +1,12 @@
+== 990b9f7206c4a2317b40ce99dc74bac8759f74f2 riscv: resctrl: Enable CBQRI resource allocation and monitoring
+total: 0 errors, 0 warnings, 0 checks, 2455 lines checked
+== a79f4d7d15f2e47d1b8ac8b60645e1e50b33fb97 riscv: resctrl: Add memory bandwidth weight control
+total: 0 errors, 0 warnings, 0 checks, 325 lines checked
+== 77d3a77e2233c42fd3f1a68ec160610e667afbb3 resctrl: Prevent reuse of control IDs after failed cleanup
+total: 0 errors, 0 warnings, 0 checks, 191 lines checked
+== da63fcd1da40a600622b727301ecf850f917a6bf riscv: resctrl: Support CBQRI inactive bandwidth entries
+total: 0 errors, 0 warnings, 0 checks, 487 lines checked
+== f77287abb4613a11a38d5bf4f8816d24ff5d47ac selftests/resctrl: Test CBQRI group creation, cleanup and reuse
+total: 0 errors, 0 warnings, 0 checks, 770 lines checked
+== 1f5b2779a716c1e1758b586afc11b137aff108ce docs: riscv: Describe CBQRI bandwidth control and group lifecycle
+total: 0 errors, 0 warnings, 0 checks, 204 lines checked

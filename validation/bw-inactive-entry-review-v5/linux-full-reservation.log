@@ -1,0 +1,8 @@
+Controller geometry: NBWBLKS=16, MRBWB=16
+Linux 846a9cb82109965befc27dc992d188e67b1586cf (before fix), MB:0=100
+sh: write error: Invalid argument
+E2E_FAIL:full_limit
+
+Linux 1f5b2779a716c1e1758b586afc11b137aff108ce (after fix), full_reservation case
+E2E_STEP:bandwidth_percentage_reaches_full_reservation
+E2E_PASS:full_reservation
