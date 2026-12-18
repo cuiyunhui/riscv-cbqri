@@ -35,11 +35,11 @@ traversal while retaining one descriptor by default.
 
 * Unused nonzero RCIDs reset to independent inactive entries for every
   supported AT. RCID 0 retains the base reset behavior.
-* The default group and new Linux groups start with the minimum legal
-  reservation. With the extension, every supported AT initializes to
-  `Rbwb=0`, `Mweight=1`, and `useShared=0` before task or CPU assignment is
-  exposed. Legacy controllers use the minimum positive reservation. Weight
-  zero remains a legal configuration.
+* When all bandwidth controllers support inactive entries, Linux configures
+  the default group's DATA entry with `Rbwb=0` and `Mweight=1`, and its CODE
+  entry retains its reset-time sharing of DATA. Before a new group accepts
+  task or CPU assignments, Linux initializes each supported AT independently
+  with `useShared=0`, `Rbwb=0`, and `Mweight=1`.
 * CODE sharing DATA, and DATA sharing CODE, retain their stored alias when
   the target becomes inactive. Effective allocation follows target
   reactivation. An alias consumes no additional reserved budget.
